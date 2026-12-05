@@ -100,6 +100,7 @@
       "dark": "Dark"
     },
     "openai-api-configuration": {
+      "reasoning-effort": "Reasoning effort",
       "self": "OpenAI API configuration",
       "model": "Model",
       "model-description": "Quota won't be consumed if you provide your own key below.",
