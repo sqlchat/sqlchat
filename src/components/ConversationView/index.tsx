@@ -213,6 +213,10 @@ const ConversationView = () => {
       method: "POST",
       body: JSON.stringify({
         messages: formatedMessageList,
+        reasoning_effort:
+          settingStore.setting.openAIApiConfig?.model === "MiniMax-M4"
+            ? settingStore.setting.openAIApiConfig.miniMaxReasoningEffort
+            : undefined,
       }),
       headers: requestHeaders,
     });
