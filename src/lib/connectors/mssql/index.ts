@@ -32,6 +32,11 @@ const testConnection = async (connection: Connection): Promise<boolean> => {
   return true;
 };
 
+// rowsAffected holds one count per statement in the batch, so sum it instead of counting statements.
+export const getAffectedRows = (rowsAffected: number[]): number => {
+  return rowsAffected.reduce((total, count) => total + count, 0);
+};
+
 const execute = async (connection: Connection, databaseName: string, statement: string): Promise<any> => {
   const pool = await getMSSQLConnection(connection);
   const request = pool.request();
@@ -40,7 +45,7 @@ const execute = async (connection: Connection, databaseName: string, statement: 
 
   const executionResult: ExecutionResult = {
     rawResult: result.recordset,
-    affectedRows: result.rowsAffected.length,
+    affectedRows: getAffectedRows(result.rowsAffected),
   };
   return executionResult;
 };
