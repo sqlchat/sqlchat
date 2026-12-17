@@ -4,6 +4,10 @@ import { Connector } from "..";
 
 const systemDatabases = ["master", "tempdb", "model", "msdb"];
 
+export const quoteIdentifier = (identifier: string): string => {
+  return `[${identifier.replace(/]/g, "]]")}]`;
+};
+
 const getMSSQLConnection = async (connection: Connection): Promise<ConnectionPool> => {
   const connectionOptions: any = {
     server: connection.host,
@@ -35,7 +39,7 @@ const testConnection = async (connection: Connection): Promise<boolean> => {
 const execute = async (connection: Connection, databaseName: string, statement: string): Promise<any> => {
   const pool = await getMSSQLConnection(connection);
   const request = pool.request();
-  const result = await request.query(`USE ${databaseName}; ${statement}`);
+  const result = await request.query(`USE ${quoteIdentifier(databaseName)}; ${statement}`);
   await pool.close();
 
   const executionResult: ExecutionResult = {
@@ -64,7 +68,9 @@ const getTableSchema = async (connection: Connection, databaseName: string): Pro
   const request = pool.request();
   const schemaList: Schema[] = [];
   const result = await request.query(
-    `SELECT TABLE_NAME as table_name, TABLE_SCHEMA as table_schema FROM ${databaseName}.INFORMATION_SCHEMA.TABLES WHERE TABLE_TYPE='BASE TABLE';`
+    `SELECT TABLE_NAME as table_name, TABLE_SCHEMA as table_schema FROM ${quoteIdentifier(
+      databaseName
+    )}.INFORMATION_SCHEMA.TABLES WHERE TABLE_TYPE='BASE TABLE';`
   );
   for (const row of result.recordset) {
     if (row["table_name"]) {
@@ -83,7 +89,9 @@ const getTableSchema = async (connection: Connection, databaseName: string): Pro
   for (const schema of schemaList) {
     for (const table of schema.tables) {
       const { recordset } = await request.query(
-        `SELECT COLUMN_NAME, DATA_TYPE, IS_NULLABLE FROM ${databaseName}.INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA='${schema.name}' AND TABLE_NAME='${table.name}';`
+        `SELECT COLUMN_NAME, DATA_TYPE, IS_NULLABLE FROM ${quoteIdentifier(databaseName)}.INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA='${
+          schema.name
+        }' AND TABLE_NAME='${table.name}';`
       );
       const columnList = [];
       // Transform to standard schema string.
