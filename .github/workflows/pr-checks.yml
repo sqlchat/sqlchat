@@ -41,5 +41,8 @@ jobs:
           SQLCHAT_TEST_POSTGRES_URL: postgres://postgres:postgres@localhost:5432/postgres
         run: pnpm test:postgres
 
+      - name: Test table cell values
+        run: pnpm test:cells
+
       - name: Run build
         run: pnpm build

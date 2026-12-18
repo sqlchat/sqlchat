@@ -135,7 +135,9 @@ const ConversationView = () => {
 
     // Construct the system prompt
     // The current user prompt is appended as the last message below, so leave out the copy just added to the store.
-    const messageList = messageStore.getState().messageList.filter((message: Message) => message.conversationId === currentConversation.id && message.id !== userMessage.id);
+    const messageList = messageStore
+      .getState()
+      .messageList.filter((message: Message) => message.conversationId === currentConversation.id && message.id !== userMessage.id);
     const promptGenerator = getPromptGeneratorOfAssistant(getAssistantById(currentConversation.assistantId)!);
     let dbPrompt = promptGenerator();
     const maxToken = getModel(settingStore.setting.openAIApiConfig?.model || "").max_token;
