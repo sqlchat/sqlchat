@@ -2,6 +2,7 @@ import { head } from "lodash-es";
 import DataTable from "react-data-table-component";
 import { useTranslation } from "react-i18next";
 import { RawResult } from "@/types";
+import { formatCellValue } from "@/utils";
 import Icon from "../Icon";
 
 interface Props {
@@ -16,6 +17,7 @@ const DataTableView = (props: Props) => {
       name: key,
       sortable: true,
       selector: (row: any) => row[key],
+      format: (row: any) => formatCellValue(row[key]),
     };
   });
 
