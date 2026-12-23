@@ -1,4 +1,4 @@
-import { Client, ClientConfig } from "pg";
+import { Client, ClientConfig, QueryResult } from "pg";
 import { Connection, ExecutionResult, Table, Schema } from "@/types";
 import { Connector } from "..";
 
@@ -59,9 +59,20 @@ const testConnection = async (connection: Connection): Promise<boolean> => {
 const execute = async (connection: Connection, databaseName: string, statement: string): Promise<any> => {
   connection.database = databaseName;
   const client = await newPostgresClient(connection);
-  const { rows, rowCount } = await client.query(statement);
+  const result: QueryResult | QueryResult[] = await client.query(statement);
   await client.end();
 
+  // node-postgres returns one result per statement when there is more than one. Like the SQL Server connector, show the
+  // first result set. If it has no rows, the total number of rows written by the statements is shown instead.
+  if (Array.isArray(result)) {
+    const changes = result.filter(({ command }) => ["INSERT", "UPDATE", "DELETE", "MERGE"].includes(command));
+    return {
+      rawResult: result.find(({ fields }) => fields.length > 0)?.rows || [],
+      affectedRows: changes.reduce((total, { rowCount }) => total + (rowCount || 0), 0),
+    };
+  }
+
+  const { rows, rowCount } = result;
   const executionResult: ExecutionResult = {
     rawResult: rows,
     affectedRows: rowCount,
