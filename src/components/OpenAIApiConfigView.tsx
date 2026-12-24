@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useDebounce } from "react-use";
 import { useSettingStore } from "@/store";
-import { OpenAIApiConfig } from "@/types";
+import { isMiniMaxReasoningEffort, miniMaxReasoningEfforts, OpenAIApiConfig } from "@/types";
 import { allowSelfOpenAIKey, hasFeature } from "@/utils";
 import Radio from "./kit/Radio";
 import TextField from "./kit/TextField";
@@ -13,6 +13,9 @@ const OpenAIApiConfigView = () => {
   const settingStore = useSettingStore();
   const [openAIApiConfig, setOpenAIApiConfig] = useState(settingStore.setting.openAIApiConfig);
   const [maskKey, setMaskKey] = useState(true);
+  // The server cannot see the model saved in browser storage.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
 
   const models = [
     {
@@ -46,6 +49,13 @@ const OpenAIApiConfigView = () => {
     {
       id: "deepseek-chat",
       title: `Deepseek Chat`,
+      cost: 1,
+      disabled: false,
+      tooltip: "",
+    },
+    {
+      id: "MiniMax-M4",
+      title: "MiniMax M4",
       cost: 1,
       disabled: false,
       tooltip: "",
@@ -115,7 +125,7 @@ const OpenAIApiConfigView = () => {
           <label className="text-base font-semibold ">{t("setting.openai-api-configuration.model")}</label>
           {allowSelfOpenAIKey() && <p className="text-sm text-gray-500">{t("setting.openai-api-configuration.model-description")}</p>}
           <fieldset className="mt-4">
-            <div className="space-y-4 sm:flex sm:items-center sm:space-x-10 sm:space-y-0">
+            <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
               {models.map((model) =>
                 model.disabled ? (
                   <Tooltip key={model.id} title={model.tooltip} side="top">
@@ -127,6 +137,26 @@ const OpenAIApiConfigView = () => {
               )}
             </div>
           </fieldset>
+          {mounted && openAIApiConfig.model === "MiniMax-M4" && (
+            <label className="mt-4 flex items-center gap-3 text-sm font-medium">
+              {t("setting.openai-api-configuration.reasoning-effort")}
+              <select
+                className="rounded border border-gray-300 bg-transparent px-2 py-1"
+                value={openAIApiConfig.miniMaxReasoningEffort ?? "max"}
+                onChange={({ target }) => {
+                  if (isMiniMaxReasoningEffort(target.value)) {
+                    handleSetOpenAIApiConfig({ miniMaxReasoningEffort: target.value });
+                  }
+                }}
+              >
+                {miniMaxReasoningEfforts.map((effort) => (
+                  <option key={effort} value={effort}>
+                    {effort}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
         </div>
         {allowSelfOpenAIKey() && (
           <>

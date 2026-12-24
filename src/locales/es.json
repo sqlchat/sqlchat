@@ -100,6 +100,7 @@
       "dark": "Oscuro"
     },
     "openai-api-configuration": {
+      "reasoning-effort": "Esfuerzo de razonamiento",
       "self": "Configuración del API de OpenAI",
       "model": "Modelo",
       "model-description": "La cuota no se consumirá si proporciona su propia clave a continuación.",

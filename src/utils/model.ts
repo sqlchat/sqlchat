@@ -61,7 +61,9 @@ const minimaxM3 = {
   cost_per_call: 1,
 };
 
-export const models = [gpt35turbo, gpt4, gpt4turbo, gpt4ho, deepseekChat, minimaxM31Flash, minimaxM3];
+const minimaxM4 = { ...minimaxM3, name: "MiniMax-M4" };
+
+export const models = [gpt35turbo, gpt4, gpt4turbo, gpt4ho, deepseekChat, minimaxM4, minimaxM31Flash, minimaxM3];
 
 export const getModel = (name: string) => {
   if (!name) {

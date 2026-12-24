@@ -100,6 +100,7 @@
       "dark": "深色"
     },
     "openai-api-configuration": {
+      "reasoning-effort": "推理强度",
       "self": "OpenAI API 配置",
       "model": "模型",
       "model-description": "如果您提供自己的 key，额度是不会消耗的。",

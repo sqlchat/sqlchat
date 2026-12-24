@@ -1,4 +1,5 @@
 import { createParser, ParsedEvent, ReconnectInterval } from "eventsource-parser";
+import { isMiniMaxReasoningEffort } from "@/types/setting";
 import { NextRequest } from "next/server";
 import { openAIApiEndpoint, openAIApiKey, openAIOrganization, hasFeature, getModel } from "@/utils";
 
@@ -13,7 +14,7 @@ const getApiEndpoint = (apiEndpoint: string) => {
   return url;
 };
 
-export const buildChatCompletionRequest = (modelName: string, messages: unknown[], user?: string) => {
+export const buildChatCompletionRequest = (modelName: string, messages: unknown[], user?: string, reasoningEffort?: unknown) => {
   const model = getModel(modelName);
   return {
     model: model.name,
@@ -21,6 +22,7 @@ export const buildChatCompletionRequest = (modelName: string, messages: unknown[
     temperature: model.temperature,
     frequency_penalty: model.frequency_penalty,
     presence_penalty: model.presence_penalty,
+    ...(model.name === "MiniMax-M4" && isMiniMaxReasoningEffort(reasoningEffort) && { reasoning_effort: reasoningEffort }),
     stream: true,
     // Send end-user IP to help OpenAI monitor and detect abuse.
     // It's intentionally not using email to avoid leaking user's email to OpenAI.
@@ -121,7 +123,9 @@ const handler = async (req: NextRequest) => {
   const remoteRes = await fetch(apiEndpoint, {
     headers: headers,
     method: "POST",
-    body: JSON.stringify(buildChatCompletionRequest(req.headers.get("x-openai-model") || "", reqBody.messages, req.ip)),
+    body: JSON.stringify(
+      buildChatCompletionRequest(req.headers.get("x-openai-model") || "", reqBody.messages, req.ip, reqBody.reasoning_effort)
+    ),
   });
   if (!remoteRes.ok) {
     return new Response(remoteRes.body, {
