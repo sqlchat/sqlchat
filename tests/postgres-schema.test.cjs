@@ -5,7 +5,7 @@ require("ts-node").register({ transpileOnly: true, compilerOptions: { module: "C
 const newConnector = require("../src/lib/connectors/postgres").default;
 
 // Use a disposable database owned by the test user, with CREATE access to public.
-// The test removes only the schemas and table it creates.
+// Each test removes only what it creates.
 test("PostgreSQL schemas preserve column comments", { skip: !process.env.SQLCHAT_TEST_POSTGRES_URL }, async () => {
   const url = new URL(process.env.SQLCHAT_TEST_POSTGRES_URL);
   const client = new Client({ connectionString: url.toString() });
@@ -67,5 +67,52 @@ test("PostgreSQL schemas preserve column comments", { skip: !process.env.SQLCHAT
     } finally {
       await client.end();
     }
+  }
+});
+
+test("PostgreSQL execute handles several statements", { skip: !process.env.SQLCHAT_TEST_POSTGRES_URL }, async () => {
+  const url = new URL(process.env.SQLCHAT_TEST_POSTGRES_URL);
+  const database = url.pathname.slice(1);
+  const table = `execute_${process.pid}_${Date.now()}`;
+  const connector = newConnector({
+    host: url.hostname,
+    port: url.port || "5432",
+    username: decodeURIComponent(url.username),
+    password: decodeURIComponent(url.password),
+    database,
+  });
+  const execute = (statement) => connector.execute(database, statement);
+  try {
+    assert.deepEqual(await execute(`CREATE TABLE ${table} (id integer); INSERT INTO ${table} VALUES (1), (2);`), {
+      rawResult: [],
+      affectedRows: 2,
+    });
+    // The rows of a query are returned whether it comes before or after the other statements.
+    assert.deepEqual((await execute(`INSERT INTO ${table} VALUES (3); SELECT id FROM ${table} ORDER BY id;`)).rawResult, [
+      { id: 1 },
+      { id: 2 },
+      { id: 3 },
+    ]);
+    assert.deepEqual((await execute("SELECT 1 AS a; SELECT 2 AS b;")).rawResult, [{ a: 1 }]);
+    // Rows read by a query do not count as affected.
+    assert.deepEqual(await execute(`SELECT id FROM ${table} WHERE false; SELECT id FROM ${table};`), { rawResult: [], affectedRows: 0 });
+    // Rows returned by a write do count.
+    assert.deepEqual(await execute(`SELECT id FROM ${table} WHERE false; UPDATE ${table} SET id = id RETURNING id;`), {
+      rawResult: [],
+      affectedRows: 3,
+    });
+    assert.deepEqual(await execute(`BEGIN; UPDATE ${table} SET id = id; DELETE FROM ${table} WHERE id = 3; COMMIT;`), {
+      rawResult: [],
+      affectedRows: 4,
+    });
+
+    // A single statement keeps its result.
+    assert.deepEqual(await execute(`SELECT id FROM ${table} ORDER BY id;`), { rawResult: [{ id: 1 }, { id: 2 }], affectedRows: undefined });
+    assert.deepEqual(await execute(`UPDATE ${table} SET id = id;`), { rawResult: [], affectedRows: 2 });
+  } finally {
+    const client = new Client({ connectionString: url.toString() });
+    await client.connect();
+    await client.query(`DROP TABLE IF EXISTS ${table}`);
+    await client.end();
   }
 });
