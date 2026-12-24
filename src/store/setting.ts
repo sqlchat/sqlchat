@@ -1,6 +1,7 @@
 import { merge } from "lodash-es";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { DEFAULT_MODEL_NAME } from "@/utils/model";
 import { Setting } from "@/types";
 
 const getDefaultSetting = (): Setting => {
@@ -10,7 +11,7 @@ const getDefaultSetting = (): Setting => {
     openAIApiConfig: {
       key: "",
       endpoint: "",
-      model: "gpt-3.5-turbo",
+      model: DEFAULT_MODEL_NAME,
     },
   };
 };

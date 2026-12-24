@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useDebounce } from "react-use";
 import { useSettingStore } from "@/store";
 import { OpenAIApiConfig } from "@/types";
-import { allowSelfOpenAIKey, hasFeature } from "@/utils";
+import { allowSelfOpenAIKey, getModel, hasFeature } from "@/utils";
 import Radio from "./kit/Radio";
 import TextField from "./kit/TextField";
 import Tooltip from "./kit/Tooltip";
@@ -16,23 +16,16 @@ const OpenAIApiConfigView = () => {
 
   const models = [
     {
-      id: "gpt-3.5-turbo",
-      title: `GPT-3.5 Turbo`,
-      cost: 1,
+      id: "gpt-5.6-terra",
+      title: `GPT-5.6 Terra`,
+      cost: 5,
       disabled: false,
       tooltip: "",
     },
     {
-      id: "gpt-4-turbo",
-      title: `GPT-4 Turbo`,
+      id: "gpt-5.6-sol",
+      title: `GPT-5.6 Sol`,
       cost: 20,
-      disabled: false,
-      tooltip: "",
-    },
-    {
-      id: "gpt-4",
-      title: `GPT-4`,
-      cost: 60,
       disabled: false,
       tooltip: "",
     },
@@ -98,7 +91,7 @@ const OpenAIApiConfigView = () => {
         <Radio
           value={model.id}
           disabled={model.disabled}
-          checked={openAIApiConfig.model === model.id}
+          checked={getModel(openAIApiConfig.model).name === model.id}
           onChange={(value) => handleSetOpenAIApiConfig({ model: value })}
         />
         <label htmlFor={model.id} className="ml-3 block text-sm font-medium leading-6 text-gray-900">
