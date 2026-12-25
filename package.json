@@ -11,6 +11,7 @@
     "start": "next start",
     "lint": "next lint",
     "stripe": "stripe listen --forward-to localhost:3000/api/stripe/webhook",
+    "test": "node --test tests/*.test.cjs",
     "test:postgres": "node --test tests/postgres-schema.test.cjs",
     "test:cells": "node --test tests/cell-value.test.cjs"
   },
