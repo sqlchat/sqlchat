@@ -1,4 +1,4 @@
-import { Client, ClientConfig, QueryResult } from "pg";
+import { Client, ClientConfig, QueryResult, types } from "pg";
 import { Connection, ExecutionResult, Table, Schema } from "@/types";
 import { Connector } from "..";
 
@@ -6,6 +6,15 @@ const systemSchemas =
   "'information_schema', 'pg_catalog', 'pg_toast', '_timescaledb_cache', '_timescaledb_catalog', '_timescaledb_internal', '_timescaledb_config', 'timescaledb_information', 'timescaledb_experimental'";
 
 const systemTables = "'_prisma_migrations'";
+
+// node-postgres reads date and timestamp values in the server's time zone, which shifts them once sent as UTC JSON.
+// So they are kept as PostgreSQL's text, and their arrays (1182, 1115) are read like text[] (1009).
+const getTypeParser = (oid: number) => {
+  if (oid === types.builtins.DATE || oid === types.builtins.TIMESTAMP) {
+    return String;
+  }
+  return types.getTypeParser(oid === 1182 || oid === 1115 ? 1009 : oid);
+};
 
 const newPostgresClient = async (connection: Connection) => {
   const clientConfig: ClientConfig = {
@@ -59,7 +68,11 @@ const testConnection = async (connection: Connection): Promise<boolean> => {
 const execute = async (connection: Connection, databaseName: string, statement: string): Promise<any> => {
   connection.database = databaseName;
   const client = await newPostgresClient(connection);
-  const result: QueryResult | QueryResult[] = await client.query(statement);
+  // Set on the query: node-postgres ignores the client's `types` for every statement after the first.
+  const result: QueryResult | QueryResult[] = await client.query({
+    text: statement,
+    types: { getTypeParser: getTypeParser as typeof types.getTypeParser },
+  });
   await client.end();
 
   // node-postgres returns one result per statement when there is more than one. Like the SQL Server connector, show the
