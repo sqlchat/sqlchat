@@ -1,5 +1,5 @@
-import { Client, ClientConfig, QueryResult } from "pg";
-import { Connection, ExecutionResult, Table, Schema } from "@/types";
+import { Client, ClientConfig, QueryArrayResult } from "pg";
+import { Connection, ExecutionResult, RawResult, Table, Schema } from "@/types";
 import { Connector } from "..";
 
 const systemSchemas =
@@ -56,25 +56,42 @@ const testConnection = async (connection: Connection): Promise<boolean> => {
   return true;
 };
 
+// node-postgres makes an object of each row, which keeps only the last of several columns with the same name (e.g. in a join).
+// So the rows are queried as arrays, and a repeated name gets a number: id, id_1.
+const getRows = ({ fields, rows }: QueryArrayResult): RawResult[] => {
+  const names = new Set(fields.map(({ name }) => name));
+  const used = new Set<string>();
+  const columns = fields.map(({ name }) => {
+    let column = name;
+    for (let i = 1; used.has(column) || (column !== name && names.has(column)); i++) {
+      column = `${name}_${i}`;
+    }
+    used.add(column);
+    return column;
+  });
+  return rows.map((row) => Object.fromEntries(columns.map((column, index) => [column, row[index]])));
+};
+
 const execute = async (connection: Connection, databaseName: string, statement: string): Promise<any> => {
   connection.database = databaseName;
   const client = await newPostgresClient(connection);
-  const result: QueryResult | QueryResult[] = await client.query(statement);
+  const result: QueryArrayResult | QueryArrayResult[] = await client.query({ text: statement, rowMode: "array" });
   await client.end();
 
   // node-postgres returns one result per statement when there is more than one. Like the SQL Server connector, show the
   // first result set. If it has no rows, the total number of rows written by the statements is shown instead.
   if (Array.isArray(result)) {
     const changes = result.filter(({ command }) => ["INSERT", "UPDATE", "DELETE", "MERGE"].includes(command));
+    const resultSet = result.find(({ fields }) => fields.length > 0);
     return {
-      rawResult: result.find(({ fields }) => fields.length > 0)?.rows || [],
+      rawResult: resultSet ? getRows(resultSet) : [],
       affectedRows: changes.reduce((total, { rowCount }) => total + (rowCount || 0), 0),
     };
   }
 
-  const { rows, rowCount } = result;
+  const { rowCount } = result;
   const executionResult: ExecutionResult = {
-    rawResult: rows,
+    rawResult: getRows(result),
     affectedRows: rowCount,
   };
   // For those SELECT statement, we should set the affectedRows to undefined.

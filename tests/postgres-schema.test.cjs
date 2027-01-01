@@ -116,3 +116,33 @@ test("PostgreSQL execute handles several statements", { skip: !process.env.SQLCH
     await client.end();
   }
 });
+
+test("PostgreSQL execute keeps columns that share a name", { skip: !process.env.SQLCHAT_TEST_POSTGRES_URL }, async () => {
+  const url = new URL(process.env.SQLCHAT_TEST_POSTGRES_URL);
+  const database = url.pathname.slice(1);
+  const connector = newConnector({
+    host: url.hostname,
+    port: url.port || "5432",
+    username: decodeURIComponent(url.username),
+    password: decodeURIComponent(url.password),
+    database,
+  });
+  const columns = async (statement) => Object.entries((await connector.execute(database, statement)).rawResult[0]);
+
+  const join =
+    "SELECT o.id, c.id, o.total FROM (VALUES (1, 2, 45.13)) AS o(id, customer, total) JOIN (VALUES (2)) AS c(id) ON c.id = o.customer";
+  const expected = [
+    ["id", 1],
+    ["id_1", 2],
+    ["total", "45.13"],
+  ];
+  assert.deepEqual(await columns(join), expected);
+  assert.deepEqual(await columns(`${join}; SELECT 1;`), expected);
+  // A new name is never one that the query itself uses.
+  assert.deepEqual(await columns("SELECT 1 AS id, 2 AS id, 3 AS id_1, 4 AS id"), [
+    ["id", 1],
+    ["id_2", 2],
+    ["id_1", 3],
+    ["id_3", 4],
+  ]);
+});
