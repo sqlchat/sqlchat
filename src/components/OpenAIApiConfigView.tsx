@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useDebounce } from "react-use";
 import { useSettingStore } from "@/store";
 import { OpenAIApiConfig } from "@/types";
-import { allowSelfOpenAIKey, getModel, hasFeature } from "@/utils";
+import { allowSelfOpenAIKey, DEFAULT_MODEL_NAME, getModel, hasFeature } from "@/utils";
 import Radio from "./kit/Radio";
 import TextField from "./kit/TextField";
 import Tooltip from "./kit/Tooltip";
@@ -59,6 +59,11 @@ const OpenAIApiConfigView = () => {
     },
   ];
 
+  const [customModel, setCustomModel] = useState(() => {
+    const modelName = getModel(openAIApiConfig.model).name;
+    return models.some((model) => model.id === modelName) ? "" : modelName;
+  });
+
   const maskedKey = (str: string) => {
     if (str.length < 7) {
       return str;
@@ -85,6 +90,11 @@ const OpenAIApiConfigView = () => {
     setMaskKey(false);
   };
 
+  const handleCustomModelChange = (value: string) => {
+    setCustomModel(value);
+    handleSetOpenAIApiConfig({ model: value.trim() || DEFAULT_MODEL_NAME });
+  };
+
   const modelRadio = (model: any) => {
     return (
       <div key={model.id} className="flex items-center">
@@ -92,7 +102,10 @@ const OpenAIApiConfigView = () => {
           value={model.id}
           disabled={model.disabled}
           checked={getModel(openAIApiConfig.model).name === model.id}
-          onChange={(value) => handleSetOpenAIApiConfig({ model: value })}
+          onChange={(value) => {
+            setCustomModel("");
+            handleSetOpenAIApiConfig({ model: value });
+          }}
         />
         <label htmlFor={model.id} className="ml-3 block text-sm font-medium leading-6 text-gray-900">
           {model.title} {hasFeature("quota") ? `(${t("setting.openai-api-configuration.quota-per-ask", { count: model.cost })})` : ""}
@@ -123,6 +136,11 @@ const OpenAIApiConfigView = () => {
         </div>
         {allowSelfOpenAIKey() && (
           <>
+            <div className="flex flex-col mt-4">
+              <label className="text-base font-semibold">{t("setting.openai-api-configuration.custom-model")}</label>
+              <p className="text-sm text-gray-500">{t("setting.openai-api-configuration.custom-model-description")}</p>
+              <TextField className="mt-4" placeholder="Model ID" value={customModel} onChange={handleCustomModelChange} />
+            </div>
             <div className="flex flex-col mt-4">
               <label className="text-base font-semibold">OpenAI API Key</label>
               <p className="text-sm text-gray-500">{t("setting.openai-api-configuration.key-description")}</p>

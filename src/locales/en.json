@@ -103,6 +103,8 @@
       "self": "OpenAI API configuration",
       "model": "Model",
       "model-description": "Quota won't be consumed if you provide your own key below.",
+      "custom-model": "Custom model",
+      "custom-model-description": "Optional model ID supported by your endpoint. It is used instead of the models above.",
       "quota-per-ask": "{{count}} quota per ask",
       "key-description": "Bring your own key to waive quota requirement.",
       "find-my-key": "Find my key",

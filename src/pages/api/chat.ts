@@ -1,16 +1,10 @@
 import { createParser, ParsedEvent, ReconnectInterval } from "eventsource-parser";
 import { NextRequest } from "next/server";
-import { openAIApiEndpoint, openAIApiKey, openAIOrganization, hasFeature, getModel } from "@/utils";
+import { openAIApiEndpoint, openAIApiKey, openAIOrganization, hasFeature, getChatCompletionsUrl, getModel } from "@/utils";
 
 // Needs Edge for streaming response.
 export const config = {
   runtime: "edge",
-};
-
-const getApiEndpoint = (apiEndpoint: string) => {
-  const url = new URL(apiEndpoint);
-  url.pathname = "/v1/chat/completions";
-  return url;
 };
 
 export const buildChatCompletionRequest = (modelName: string, messages: unknown[], user?: string) => {
@@ -117,7 +111,7 @@ const handler = async (req: NextRequest) => {
     headers["OpenAI-Organization"] = openAIOrganization;
   }
 
-  const apiEndpoint = getApiEndpoint(req.headers.get("x-openai-endpoint") || openAIApiEndpoint);
+  const apiEndpoint = getChatCompletionsUrl(req.headers.get("x-openai-endpoint") || openAIApiEndpoint);
   const remoteRes = await fetch(apiEndpoint, {
     headers: headers,
     method: "POST",

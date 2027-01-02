@@ -103,6 +103,8 @@
       "self": "Configuración del API de OpenAI",
       "model": "Modelo",
       "model-description": "La cuota no se consumirá si proporciona su propia clave a continuación.",
+      "custom-model": "Modelo personalizado",
+      "custom-model-description": "ID de modelo opcional compatible con su endpoint. Se usa en lugar de los modelos anteriores.",
       "key-description": "Indique su propia clave para retirarse del límite por cuota.",
       "find-my-key": "Encuentra mi llave",
       "endpoint-description": "Endpoint opcional que apunta a su propio servidor o gateway compatible."
