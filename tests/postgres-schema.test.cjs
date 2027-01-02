@@ -70,6 +70,31 @@ test("PostgreSQL schemas preserve column comments", { skip: !process.env.SQLCHAT
   }
 });
 
+test("PostgreSQL schemas quote the column names that need it", { skip: !process.env.SQLCHAT_TEST_POSTGRES_URL }, async () => {
+  const url = new URL(process.env.SQLCHAT_TEST_POSTGRES_URL);
+  const database = url.pathname.slice(1);
+  const table = `quoted_${process.pid}_${Date.now()}`;
+  const connector = newConnector({
+    host: url.hostname,
+    port: url.port || "5432",
+    username: decodeURIComponent(url.username),
+    password: decodeURIComponent(url.password),
+    database,
+  });
+  try {
+    await connector.execute(database, `CREATE TABLE ${table} (id integer, "createdAt" date, "order" text, "unit price" numeric)`);
+    const schemas = await connector.getTableSchema(database);
+    const { structure } = schemas.find(({ name }) => name === "public").tables.find(({ name }) => name === table);
+    const columns = structure.split("\n").slice(1, -1);
+    assert.deepEqual(
+      columns.map((column) => column.replace(/ ,?$/, "")),
+      ["id INTEGER", '"createdAt" DATE', '"order" TEXT', '"unit price" NUMERIC']
+    );
+  } finally {
+    await connector.execute(database, `DROP TABLE IF EXISTS ${table}`);
+  }
+});
+
 test("PostgreSQL execute handles several statements", { skip: !process.env.SQLCHAT_TEST_POSTGRES_URL }, async () => {
   const url = new URL(process.env.SQLCHAT_TEST_POSTGRES_URL);
   const database = url.pathname.slice(1);
