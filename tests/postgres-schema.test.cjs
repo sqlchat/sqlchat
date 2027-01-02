@@ -116,3 +116,39 @@ test("PostgreSQL execute handles several statements", { skip: !process.env.SQLCH
     await client.end();
   }
 });
+
+test("PostgreSQL execute returns date and timestamp values as text", { skip: !process.env.SQLCHAT_TEST_POSTGRES_URL }, async () => {
+  const url = new URL(process.env.SQLCHAT_TEST_POSTGRES_URL);
+  const database = url.pathname.slice(1);
+  const connector = newConnector({
+    host: url.hostname,
+    port: url.port || "5432",
+    username: decodeURIComponent(url.username),
+    password: decodeURIComponent(url.password),
+    database,
+  });
+  const select = `SELECT '2026-12-31'::date AS d, '2026-12-31 23:30:00'::timestamp AS ts, '2027-01-01 00:00:00+05:30'::timestamptz AS tstz,
+    '{2026-12-31,NULL}'::date[] AS ds, '{"2026-12-31 23:30:00"}'::timestamp[] AS tss`;
+  const expected = [
+    {
+      d: "2026-12-31",
+      ts: "2026-12-31 23:30:00",
+      tstz: "2026-12-31T18:30:00.000Z",
+      ds: ["2026-12-31", null],
+      tss: ["2026-12-31 23:30:00"],
+    },
+  ];
+  // Compare what the API sends, which is the result as JSON.
+  const execute = async (statement) => JSON.parse(JSON.stringify((await connector.execute(database, statement)).rawResult));
+  const timeZone = process.env.TZ;
+  // The values were shifted only when the server was outside UTC, which CI is not.
+  process.env.TZ = "Asia/Kolkata";
+  try {
+    assert.deepEqual(await execute(select), expected);
+    // node-postgres reads the results of later statements separately.
+    assert.deepEqual(await execute(`SET search_path TO public; ${select}`), expected);
+  } finally {
+    if (timeZone === undefined) delete process.env.TZ;
+    else process.env.TZ = timeZone;
+  }
+});
