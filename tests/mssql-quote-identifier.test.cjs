@@ -1,6 +1,7 @@
-import assert from "node:assert/strict";
-import { test } from "node:test";
-import { quoteIdentifier } from "./index";
+const assert = require("node:assert/strict");
+const { test } = require("node:test");
+require("ts-node").register({ transpileOnly: true, compilerOptions: { module: "CommonJS" } });
+const { quoteIdentifier } = require("../src/lib/connectors/mssql");
 
 test("wraps a database name in brackets", () => {
   assert.equal(quoteIdentifier("sales"), "[sales]");

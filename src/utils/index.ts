@@ -3,6 +3,7 @@ export * from "./openai";
 export * from "./sql";
 export * from "./execution";
 export * from "./model";
+export * from "./message";
 export * from "./feature";
 export * from "./tidb";
 export * from "./misc";
