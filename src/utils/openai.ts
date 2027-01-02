@@ -10,6 +10,15 @@ export const openAIApiEndpoint = process.env.OPENAI_API_ENDPOINT || "https://api
 // openAIOrganization a header to specify which organization is used for an API request.
 export const openAIOrganization = process.env.OPENAI_ORGANIZATION;
 
+// getChatCompletionsUrl builds the chat completions URL for an OpenAI compatible endpoint.
+// A path in front of /v1 is kept, because some gateways are not served from the root, e.g. https://openrouter.ai/api/v1.
+export const getChatCompletionsUrl = (endpoint: string) => {
+  const url = new URL(endpoint);
+  const basePath = url.pathname.match(/^(.*\/v1)(\/chat\/completions)?\/?$/)?.[1] || "/v1";
+  url.pathname = `${basePath}/chat/completions`;
+  return url;
+};
+
 export const countTextTokens = (text: string) => {
   return encode(text).length;
 };

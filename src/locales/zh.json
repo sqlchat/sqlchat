@@ -103,6 +103,8 @@
       "self": "OpenAI API 配置",
       "model": "模型",
       "model-description": "如果您提供自己的 key，额度是不会消耗的。",
+      "custom-model": "自定义模型",
+      "custom-model-description": "可选的模型 ID，需要由您的 endpoint 支持。填写后将代替上面的模型。",
       "quota-per-ask": "每一个提问消耗 {{count}} 点额度",
       "find-my-key": "找到我的 Key",
       "key-description": "一旦您提供了自己的 key，额度就不受限制了。",
