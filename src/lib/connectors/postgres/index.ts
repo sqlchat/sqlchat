@@ -129,7 +129,7 @@ const getTableSchema = async (connection: Connection, databaseName: string): Pro
   for (const schema of schemaList) {
     for (const table of schema.tables) {
       const { rows: result } = await client.query(
-        `SELECT cols.column_name, cols.data_type, cols.is_nullable,
+        `SELECT pg_catalog.quote_ident(cols.column_name) AS column_name, cols.data_type, cols.is_nullable,
           CASE WHEN description.description IS NOT NULL THEN
             pg_catalog.format('COMMENT ON COLUMN %I.%I.%I IS %L;',
               cols.table_schema, cols.table_name, cols.column_name, description.description)
