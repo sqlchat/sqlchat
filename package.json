@@ -10,8 +10,10 @@
     "export": "next export",
     "start": "next start",
     "lint": "next lint",
-    "test": "node -r ts-node/register --test src/lib/connectors/*/*.test.ts",
-    "stripe": "stripe listen --forward-to localhost:3000/api/stripe/webhook"
+    "stripe": "stripe listen --forward-to localhost:3000/api/stripe/webhook",
+    "test": "node --test tests/*.test.cjs",
+    "test:postgres": "node --test tests/postgres-schema.test.cjs",
+    "test:cells": "node --test tests/cell-value.test.cjs"
   },
   "dependencies": {
     "@emotion/react": "^11.10.6",

@@ -18,12 +18,6 @@
       "@/*": ["./src/*"]
     }
   },
-  "ts-node": {
-    "transpileOnly": true,
-    "compilerOptions": {
-      "module": "commonjs"
-    }
-  },
   "include": ["next-env.d.ts", "process.d.ts", "auth.d.ts", "**/*.ts", "**/*.tsx"],
   "exclude": ["node_modules"]
 }

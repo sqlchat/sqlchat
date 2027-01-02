@@ -10,3 +10,9 @@ export const getMessageFromExecutionResult = (result: ExecutionResult): string =
   }
   return "";
 };
+
+// Cell values come from the database driver as JSON: a boolean or an object (json/jsonb, array)
+// is not valid cell content for the table, which renders `true`/`false` as an empty cell and throws on an object.
+export const formatCellValue = (value: any) => {
+  return typeof value === "boolean" || (typeof value === "object" && value !== null) ? JSON.stringify(value) : value;
+};

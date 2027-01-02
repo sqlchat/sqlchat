@@ -1,27 +1,27 @@
-const gpt35turbo = {
-  name: "gpt-3.5-turbo",
+export const DEFAULT_MODEL_NAME = "gpt-5.6-terra";
+
+// Retired OpenAI models saved in persisted user settings are mapped to their active replacements.
+export const LEGACY_MODEL_ALIASES: Record<string, string> = {
+  "gpt-3.5-turbo": "gpt-5.6-terra",
+  "gpt-4": "gpt-5.6-sol",
+  "gpt-4-turbo": "gpt-5.6-sol",
+};
+
+const gpt56Terra = {
+  name: "gpt-5.6-terra",
   temperature: 0,
   frequency_penalty: 0.0,
   presence_penalty: 0.0,
   max_token: 4000,
-  cost_per_call: 1,
+  cost_per_call: 5,
 };
 
-const gpt4 = {
-  name: "gpt-4",
+const gpt56Sol = {
+  name: "gpt-5.6-sol",
   temperature: 0,
   frequency_penalty: 0.0,
   presence_penalty: 0.0,
   max_token: 8000,
-  cost_per_call: 60,
-};
-
-const gpt4turbo = {
-  name: "gpt-4-turbo",
-  temperature: 0,
-  frequency_penalty: 0.0,
-  presence_penalty: 0.0,
-  max_token: 4000,
   cost_per_call: 20,
 };
 
@@ -61,22 +61,28 @@ const minimaxM3 = {
   cost_per_call: 1,
 };
 
-export const models = [gpt35turbo, gpt4, gpt4turbo, gpt4ho, deepseekChat, minimaxM31Flash, minimaxM3];
+export const models = [gpt56Terra, gpt56Sol, gpt4ho, deepseekChat, minimaxM31Flash, minimaxM3];
 
-export const getModel = (name: string) => {
+export const resolveModelName = (name: string) => {
   if (!name) {
-    return gpt35turbo;
+    return DEFAULT_MODEL_NAME;
   }
 
+  return LEGACY_MODEL_ALIASES[name] || name;
+};
+
+export const getModel = (name: string) => {
+  const resolvedName = resolveModelName(name);
+
   for (const model of models) {
-    if (model.name === name) {
+    if (model.name === resolvedName) {
       return model;
     }
   }
 
-  // Keep explicitly selected saved/custom/legacy model IDs intact at the request boundary.
+  // Keep explicitly selected saved/custom model IDs intact at the request boundary.
   return {
-    ...gpt35turbo,
-    name,
+    ...gpt56Terra,
+    name: resolvedName,
   };
 };

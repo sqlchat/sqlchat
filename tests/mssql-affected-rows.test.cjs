@@ -1,6 +1,7 @@
-import assert from "node:assert/strict";
-import { test } from "node:test";
-import { getAffectedRows } from "./index";
+const assert = require("node:assert/strict");
+const { test } = require("node:test");
+require("ts-node").register({ transpileOnly: true, compilerOptions: { module: "CommonJS" } });
+const { getAffectedRows } = require("../src/lib/connectors/mssql");
 
 test("returns the number of rows affected by a single statement", () => {
   assert.equal(getAffectedRows([5]), 5);
